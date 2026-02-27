@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberQuest: High Voltage</title>
+<style>
+:root {
+    --neon-blue: #00f2ff;
+    --neon-pink: #ff00e5;
+    --neon-green: #39ff14;
+    --neon-gold: #ffcc00;
+    --bg-dark: #050507;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    cursor: none;
+}
+
+body {
+    background-color: #000;
+    color: white;
+    font-family: 'Courier New', Courier, monospace;
+    overflow-x: hidden;
+    height: 100vh;
+}
+
+#bg-glow {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, var(--neon-blue), transparent);
+    opacity: 0.1;
+    pointer-events: none;
+    z-index: -1;
+}
+
+#start-screen {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+}
+
+#start-btn {
+    padding: 20px 40px;
+    background: transparent;
+    border: 2px solid var(--neon-blue);
+    color: var(--neon-blue);
+    font-size: 1.5rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 5px;
+    cursor: pointer;
+    box-shadow: 0 0 15px var(--neon-blue);
+}
+
+#loading-screen {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+.scanline {
+    width: 200px;
+    height: 2px;
+    background: var(--neon-blue);
+    margin-top: 20px;
+    box-shadow: 0 0 10px var(--neon-blue);
+    animation: scan 1.5s infinite;
+}
+
+@keyframes scan {
+    0% { transform: scaleX(0); opacity: 0; }
+    50% { transform: scaleX(1); opacity: 1; }
+    100% { transform: scaleX(0); opacity: 0; }
+}
+
+#player {
+    position: fixed;
+    width: 15px;
+    height: 15px;
+    background: var(--neon-blue);
+    box-shadow: 0 0 15px var(--neon-blue);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9500;
+    display: none;
+}
+
+#hud, #story-box, #progress-bar { display: none; }
+
+#hud {
+    position: fixed; top: 20px; right: 20px;
+    padding: 12px; background: rgba(0,0,0,0.8);
+    border: 1px solid var(--neon-blue); z-index: 900;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+#story-box {
+    position: fixed; bottom: 25px; left: 50%;
+    transform: translateX(-50%); width: 90%; max-width: 520px;
+    background: rgba(0,0,0,0.9); border-top: 2px solid var(--neon-blue);
+    padding: 20px; z-index: 900;
+}
+
+#progress-bar {
+    position: fixed; top: 0; left: 0; height: 5px;
+    background: linear-gradient(to right, var(--neon-blue), var(--neon-pink));
+    width: 0%; z-index: 1000;
+}
+
+section {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    justify-content: center; align-items: center;
+    padding: 60px; text-align: center;
+}
+
+.level { opacity: 0.1; transform: translateY(120px); transition: 1s; }
+.unlocked { opacity: 1; transform: translateY(0); }
+.npc-marker { font-size: 4rem; margin-bottom: 20px; filter: drop-shadow(0 0 15px currentColor); }
+
+</style>
+</head>
+<body>
+
+<div id="bg-glow"></div>
+
+<div id="start-screen">
+    <button id="start-btn">INITIALIZE LINK</button>
+</div>
+
+<div id="loading-screen">
+    <h2 style="color: var(--neon-blue); letter-spacing: 3px;">BRIGHTENING GRID...</h2>
+    <div class="scanline"></div>
+</div>
+
+<div id="player"></div>
+<div id="progress-bar"></div>
+<div id="hud">
+    <div>SYS: <span id="device-info">SCANNING</span></div>
+    <div>LOC: <span id="coord-info">0, 0</span></div>
+    <div>RES: <span id="res-info">0 x 0</span></div>
+</div>
+
+<div id="story-box">
+    <span id="story-speaker" style="color: var(--neon-blue); font-weight:bold;">[SYSTEM]</span>
+    <p id="story-text">Ready for input.</p>
+</div>
+
+<section id="lvl0">
+    <div class="npc-marker" style="color: var(--neon-blue);">◈</div>
+    <h2>The Gateway</h2>
+    <p>The light is dim here. Scroll down to increase power.</p>
+</section>
+
+<section class="level" id="lvl1">
+    <div class="npc-marker" style="color: var(--neon-green);">◮</div>
+    <h2>The Archivist</h2>
+    <p>"You're drawing too much energy from the grid."</p>
+</section>
+
+<section class="level" id="lvl2">
+    <div class="npc-marker" style="color: var(--neon-gold);">⬢</div>
+    <h2>The Peddler</h2>
+    <p>"Everything is so... bright. I can barely see my data!"</p>
+</section>
+
+<section class="level" id="lvl3">
+    <div class="npc-marker" style="color: var(--neon-pink);">⚡</div>
+    <h2>THE OVERSEER</h2>
+    <p>TOTAL ILLUMINATION REACHED. SYSTEM OVERLOAD.</p>
+</section>
+
+<script>
+const startBtn = document.getElementById('start-btn');
+const startScreen = document.getElementById('start-screen');
+const loadingScreen = document.getElementById('loading-screen');
+const player = document.getElementById('player');
+const bgGlow = document.getElementById('bg-glow');
+
+const stories = [
+    { speaker: "[SYSTEM]", text: "Link active. Power at 10%.", color: "#00f2ff" },
+    { speaker: "[ARCHIVIST]", text: "Energy levels rising...", color: "#39ff14" },
+    { speaker: "[PEDDLER]", text: "The glow is blinding!", color: "#ffcc00" },
+    { speaker: "[OVERSEER]", text: "WHITE OUT INITIATED.", color: "#ff00e5" }
+];
+
+function updateWindowSize() {
+    document.getElementById('res-info').innerText = `${window.innerWidth} x ${window.innerHeight}`;
+    document.getElementById('device-info').innerText = window.innerWidth < 768 ? 'MOBILE' : 'DESKTOP';
+}
+
+startBtn.addEventListener('click', () => {
+    startScreen.style.display = 'none';
+    loadingScreen.style.display = 'flex';
+    setTimeout(() => {
+        loadingScreen.style.opacity = '0';
+        setTimeout(() => {
+            loadingScreen.style.display = 'none';
+            document.body.style.height = "auto";
+            document.body.style.overflowY = "scroll";
+            player.style.display = 'block';
+            document.getElementById('hud').style.display = 'block';
+            document.getElementById('story-box').style.display = 'block';
+            document.getElementById('progress-bar').style.display = 'block';
+            updateWindowSize();
+        }, 1000);
+    }, 2500);
+});
+
+window.addEventListener('resize', updateWindowSize);
+
+const moveHandler = (e) => {
+    const x = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+    const y = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+    player.style.left = x + 'px';
+    player.style.top = y + 'px';
+    document.getElementById('coord-info').innerText = `${Math.round(x)}, ${Math.round(y)}`;
+};
+window.addEventListener('mousemove', moveHandler);
+window.addEventListener('touchmove', moveHandler);
+
+window.addEventListener('scroll', () => {
+    const winScroll = document.documentElement.scrollTop;
+    const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+    const scrolled = (winScroll / height) * 100;
+    
+    document.getElementById('progress-bar').style.width = scrolled + "%";
+    bgGlow.style.opacity = (scrolled / 100) * 0.6 + 0.1;
+
+    let currentLevelIdx = 0;
+    document.querySelectorAll('.level').forEach((lvl, idx) => {
+        if (lvl.getBoundingClientRect().top < window.innerHeight * 0.6) {
+            lvl.classList.add('unlocked');
+            currentLevelIdx = idx + 1;
+        }
+    });
+
+    const s = stories[currentLevelIdx];
+    document.getElementById('story-speaker').innerText = s.speaker;
+    document.getElementById('story-speaker').style.color = s.color;
+    document.getElementById('story-text').innerText = s.text;
+    player.style.background = s.color;
+    bgGlow.style.background = `radial-gradient(circle at center, ${s.color}, transparent)`;
+});
+</script>
+</body>
+</html>
