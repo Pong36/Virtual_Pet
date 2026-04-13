@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Pet</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            height: 100vh;
+        }
+        #loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #6a11cb;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 100;
+            transition: opacity 0.5s;
+        }
+        .loading-text {
+            margin-top: 20px;
+            font-size: 24px;
+        }
+        .pet-container {
+            position: relative;
+            height: 100vh;
+            overflow: hidden;
+        }
+        .pet {
+            width: 150px;
+            height: 150px;
+            font-size: 120px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.3s;
+            cursor: grab;
+            user-select: none;
+            z-index: 10;
+        }
+        .pet:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+        .pet:active {
+            cursor: grabbing;
+        }
+        .sidebar {
+            position: fixed;
+            right: -280px;
+            top: 20px;
+            width: 300px;
+            height: calc(100% - 40px);
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px 0 0 15px;
+            transition: right 0.3s;
+            padding: 20px;
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.1);
+            z-index: 20;
+        }
+        .sidebar-open {
+            right: 0;
+        }
+        .sidebar-toggle {
+            position: fixed;
+            right: 0;
+            top: 20px;
+            width: 40px;
+            height: 40px;
+            background: #ff9a8b;
+            border-radius: 15px 0 0 15px;
+            cursor: pointer;
+            z-index: 30;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-weight: bold;
+            box-shadow: -2px 0 5px rgba(0, 0, 0, 0.2);
+        }
+        .sidebar-toggle:hover {
+            width: 50px;
+            background: #ff6b6b;
+        }
+        .actions {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 20;
+        }
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 20px;
+            background: #ff9a8b;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        button:hover {
+            background: #ff6b6b;
+            transform: translateY(-2px);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        form {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 20;
+        }
+        input {
+            padding: 8px 15px;
+            border: 2px solid #ddd;
+            border-radius: 20px;
+            outline: none;
+        }
+        .stats {
+            margin-top: 20px;
+        }
+        .stat {
+            margin: 10px 0;
+        }
+        .stat label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .stat-bar {
+            height: 20px;
+            background: #eee;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .stat-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff9a8b, #ff6b6b);
+            transition: width 0.3s;
+        }
+        .background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('https://images.unsplash.com/photo-1534361960057-19889db9621e?ixlib=rb-1.2.1&auto=format&fit=crop&w=1920&q=80') no-repeat;
+            background-size: cover;
+            z-index: -1;
+            transform: translateY(0);
+        }
+        .message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 20px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 40;
+        }
+            video {
+      display: block;
+      margin: 20px auto;
+      width: 30%;
+      border: 5px solid #ffb4a2;
+      border-radius: 10px;
+      box-shadow: 0 0 15px rgba(255,180,162,0.5);
+      
+
+    }
+    </style>
+</head>
+<body>
+    <div id="loading">
+        <div class="loading-text">Loading your pet...</div>
+    </div>
+    <div class="background"></div>
+    <div class="pet-container">
+        <div class="pet" id="pet" draggable="true">🐶</div>
+    </div>
+    <div class="sidebar-toggle" id="sidebarToggle">📊</div>
+    <div class="sidebar" id="sidebar">
+        <h2>Pet Stats</h2>
+        <div class="stats">
+            <div class="stat">
+                <label>Name: <span id="petName">Fluffy</span></label>
+            </div>
+            <div class="stat">
+                <label>Hunger</label>
+                <div class="stat-bar"><div class="stat-fill" id="hungerBar" style="width: 50%;"></div></div>
+            </div>
+            <div class="stat">
+                <label>Happiness</label>
+                <div class="stat-bar"><div class="stat-fill" id="happinessBar" style="width: 80%;"></div></div>
+            </div>
+            <div class="stat">
+                <label>Energy</label>
+                <div class="stat-bar"><div class="stat-fill" id="energyBar" style="width: 70%;"></div></div>
+            </div>
+        </div>
+    </div>
+    <div class="actions">
+        <button id="feedBtn">Feed</button>
+        <button id="playBtn">Play</button>
+        <button id="sleepBtn">Sleep</button>
+    </div>
+    <form id="nameForm">
+        <input type="text" id="petNameInput" placeholder="Name your pet" required>
+        <button type="submit">Rename</button>
+    </form>
+    <div class="message" id="message"></div>
+
+      <video id="petVideo" controls>
+    <source src="video/pixelbin-video(1).mp4" type="video/mp4">
+    Your browser does not support video.
+  </video>
+
+    <script>
+        // DOM Elements
+        const pet = document.getElementById('pet');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarToggle = document.getElementById('sidebarToggle');
+        const feedBtn = document.getElementById('feedBtn');
+        const playBtn = document.getElementById('playBtn');
+        const sleepBtn = document.getElementById('sleepBtn');
+        const nameForm = document.getElementById('nameForm');
+        const petNameInput = document.getElementById('petNameInput');
+        const petNameSpan = document.getElementById('petName');
+        const hungerBar = document.getElementById('hungerBar');
+        const happinessBar = document.getElementById('happinessBar');
+        const energyBar = document.getElementById('energyBar');
+        const message = document.getElementById('message');
+        const loading = document.getElementById('loading');
+
+        // Pet Stats
+        let stats = {
+            hunger: 50,
+            happiness: 80,
+            energy: 70
+        };
+
+        // Loading Screen
+        setTimeout(() => {
+            loading.style.opacity = '0';
+            setTimeout(() => loading.remove(), 500);
+        }, 1500);
+
+        // Event Listeners
+        window.addEventListener('scroll', () => {
+            const scrollY = window.scrollY;
+            document.querySelector('.background').style.transform = `translateY(${scrollY * 0.3}px)`;
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                sidebar.classList.remove('sidebar-open');
+            }
+        });
+
+        pet.addEventListener('mouseover', () => {
+            pet.style.transform = 'translate(-50%, -50%) scale(1.1)';
+        });
+
+        pet.addEventListener('mouseout', () => {
+            pet.style.transform = 'translate(-50%, -50%) scale(1)';
+        });
+
+        pet.addEventListener('dblclick', () => {
+            showMessage('🐶 Woof! You petted me!');
+            updateHappiness(5);
+        });
+
+        pet.addEventListener('dragstart', (e) => {
+            e.dataTransfer.setData('text/plain', 'pet');
+            pet.style.opacity = '0.5';
+        });
+
+        pet.addEventListener('dragend', () => {
+            pet.style.opacity = '1';
+            showMessage('🐶 You moved me!');
+        });
+
+        document.addEventListener('dragover', (e) => {
+            e.preventDefault();
+        });
+
+        document.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const x = e.clientX;
+            const y = e.clientY;
+            pet.style.left = `${x}px`;
+            pet.style.top = `${y}px`;
+            pet.style.transform = 'translate(0, 0)';
+        });
+
+        sidebarToggle.addEventListener('click', () => {
+            sidebar.classList.toggle('sidebar-open');
+        });
+
+        feedBtn.addEventListener('click', () => {
+            updateHunger(15);
+            updateHappiness(5);
+            showMessage('🍖 Yum! Thanks for the food!');
+            randomPetReaction();
+        });
+
+        playBtn.addEventListener('click', () => {
+            updateHappiness(10);
+            updateEnergy(-10);
+            showMessage('🎾 Let\'s play!');
+            randomPetReaction();
+        });
+
+        sleepBtn.addEventListener('click', () => {
+            updateEnergy(20);
+            showMessage('😴 Zzz... Goodnight!');
+            pet.textContent = '😴';
+            setTimeout(() => pet.textContent = '🐶', 2000);
+        });
+
+        nameForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            petNameSpan.textContent = petNameInput.value;
+            petNameInput.value = '';
+            showMessage(`🏷️ My new name is ${petNameSpan.textContent}!`);
+        });
+
+        // Functions
+        function updateHunger(value) {
+            stats.hunger = Math.min(100, Math.max(0, stats.hunger + value));
+            hungerBar.style.width = `${stats.hunger}%`;
+        }
+
+        function updateHappiness(value) {
+            stats.happiness = Math.min(100, Math.max(0, stats.happiness + value));
+            happinessBar.style.width = `${stats.happiness}%`;
+        }
+
+        function updateEnergy(value) {
+            stats.energy = Math.min(100, Math.max(0, stats.energy + value));
+            energyBar.style.width = `${stats.energy}%`;
+        }
+
+        function showMessage(text) {
+            message.textContent = text;
+            message.style.opacity = '1';
+            setTimeout(() => message.style.opacity = '0', 2000);
+        }
+
+        function randomPetReaction() {
+            const reactions = ['🐶', '😍', '🎉', '😊', '😋'];
+            pet.textContent = reactions[Math.floor(Math.random() * reactions.length)];
+            setTimeout(() => pet.textContent = '🐶', 1000);
+        }
+
+        // Auto-decrease stats over time
+        setInterval(() => {
+            updateHunger(-2);
+            updateHappiness(-1);
+            updateEnergy(-1);
+        }, 5000);
+    </script>
+</body>
+</html>

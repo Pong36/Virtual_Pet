@@ -1,0 +1,340 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cartoon Virtual Pet</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      background: radial-gradient(circle at 20% 50%, #ffecd2 0%, #a0e7e5 50%, #b4f8c8 100%);
+      overflow-x: hidden;
+      min-height: 100vh;
+      box-shadow: inset 0 0 50px rgba(255,255,255,0.3);
+    }
+    @keyframes backgroundShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    @keyframes petIdle {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes bounce {
+      0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-20px); }
+      60% { transform: translateY(-10px); }
+    }
+    header {
+      text-align: center;
+      padding: 20px;
+      font-size: 2rem;
+      color: #333;
+    }
+    #pet {
+      font-size: 5rem;
+      text-align: center;
+      margin: 20px;
+      transition: transform 0.3s, filter 0.3s;
+      animation: petIdle 2s ease-in-out infinite;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+    #controls {
+      text-align: center;
+      margin: 20px;
+    }
+    button {
+      margin: 5px;
+      padding: 10px 20px;
+      font-size: 1rem;
+      border: none;
+      border-radius: 8px;
+      background: #ffb4a2;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #ff8fab;
+      animation: pulse 0.5s ease-in-out;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    #sidebar {
+      position: fixed;
+      top: 0;
+      right: -250px;
+      width: 250px;
+      height: 100%;
+      background: #fcd5ce;
+      transition: right 0.3s;
+      padding: 20px;
+      box-shadow: -2px 0 10px rgba(0,0,0,0.3);
+    }
+    #sidebar.open {
+      right: 0;
+    }
+    #parallax {
+      position: relative;
+      height: 300px;
+      overflow: hidden;
+    }
+    #background, #foreground {
+      position: absolute;
+      width: 100%;
+      height: 300px;
+      background-size: cover;
+    }
+    #background {
+      background: linear-gradient(45deg, #87CEEB, #98FB98);
+      z-index: 1;
+    }
+    #foreground {
+      background: linear-gradient(45deg, #90EE90, #228B22);
+      z-index: 2;
+    }
+    video {
+      display: block;
+      margin: 20px auto;
+      width: 30%;
+      border: 5px solid #ffb4a2;
+      border-radius: 10px;
+    }
+    form {
+      text-align: center;
+      margin: 20px;
+    }
+    input {
+      padding: 8px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-family: inherit;
+    }
+    @media (max-width: 768px) {
+      header { font-size: 1.5rem; padding: 10px; }
+      #pet { font-size: 3rem; margin: 10px; }
+      button { padding: 8px 16px; font-size: 0.9rem; }
+      #sidebar { width: 100%; right: -100%; }
+      #sidebar.open { right: 0; }
+      video { width: 95%; }
+      #parallax { height: 200px; }
+      #background, #foreground { height: 200px; }
+    }
+    @media (max-width: 480px) {
+      #pet { font-size: 2.5rem; }
+      button { padding: 6px 12px; font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loadingScreen" style="position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(#a0e7e5, #b4f8c8);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity 1s ease-out;">
+    <div style="font-size:4rem;animation: bounce 1s infinite;">🐶</div>
+    <h1 style="color:#333;font-family:'Comic Sans MS';">Loading your pet...</h1>
+    <div style="width:50px;height:50px;border:5px solid #ffb4a2;border-top:5px solid #ff8fab;border-radius:50%;animation:spin 1s linear infinite;"></div>
+  </div>
+
+  <header>🐾 Virtual Pet Doggo 🐾</header>
+
+  <div id="pet">🐶</div>
+
+  <div id="controls">
+    <button id="feedBtn">Feed</button>
+    <button id="playBtn">Play</button>
+    <button id="punchBtn">Punch</button>
+    <button id="sidebarBtn">Toggle Stats</button>
+  </div>
+
+  <form id="nameForm">
+    <label for="petName">Pet Name: </label>
+    <input type="text" id="petName" placeholder="Enter your pet's name (e.g., Fluffy)" required>
+    <button type="submit">Save Name</button>
+  </form>
+
+  <div id="statusBar" style="text-align: center; margin: 10px; padding: 10px; background: rgba(255,255,255,0.7); border-radius: 10px; font-size: 0.9rem;">
+    <div id="resizeStatus">Resize Status: Ready</div>
+    <div id="videoStatus">Video Status: Idle</div>
+    <div id="keyboardHint">Keyboard Shortcuts: H=Punch, F=Feed, P=Play, ESC=Close Sidebar</div>
+  </div>
+
+  <div id="parallax">
+    <div id="background"></div>
+    <div id="foreground"></div>
+  </div>
+
+  <video id="petVideo" controls>
+    <source src="video/pixelbin-video(1).mp4" type="video/mp4">
+    Your browser does not support video.
+  </video>
+
+  <div id="sidebar">
+    <h3>Pet Stats</h3>
+    <p id="hunger">Hunger: 0</p>
+    <p id="happiness">Happiness: 0</p>
+  </div>
+
+  <script>
+    const pet = document.getElementById('pet');
+    const feedBtn = document.getElementById('feedBtn');
+    const playBtn = document.getElementById('playBtn');
+    const punchBtn = document.getElementById('punchBtn')
+    const sidebarBtn = document.getElementById('sidebarBtn');
+    const sidebar = document.getElementById('sidebar');
+    const hungerStat = document.getElementById('hunger');
+    const happinessStat = document.getElementById('happiness');
+    const nameForm = document.getElementById('nameForm');
+    const petNameInput = document.getElementById('petName');
+    const petVideo = document.getElementById('petVideo');
+    const background = document.getElementById('background');
+    const foreground = document.getElementById('foreground');
+    
+    const resizeStatus = document.getElementById('resizeStatus');
+    const videoStatus = document.getElementById('videoStatus');
+    const keyboardHint = document.getElementById('keyboardHint');
+
+    window.updatePetState = function() {
+      if (hunger > 80) {
+        pet.textContent = '🐶😢'; 
+        pet.style.filter = 'grayscale(50%)';
+      } else if (happiness > 80) {
+        pet.textContent = '🐶😍✨';
+        pet.style.filter = 'none';
+        pet.style.textShadow = '0 0 20px #ffd700, 2px 2px 4px rgba(0,0,0,0.3)';
+        setTimeout(() => {
+          pet.style.textShadow = '2px 2px 4px rgba(0,0,0,0.3)';
+        }, 2000);
+      } else {
+        pet.textContent = '🐶';
+        pet.style.filter = 'none';
+      }
+    };
+
+    let hunger = 50;
+    let happiness = 50;
+    let hungerDecayInterval;
+
+    window.addEventListener('load', () => {
+      // Fade out loading screen
+      const loading = document.getElementById('loadingScreen');
+      loading.style.opacity = '0';
+      setTimeout(() => loading.style.display = 'none', 1000);
+      
+      hungerStat.textContent = `Hunger: ${hunger}`;
+      happinessStat.textContent = `Happiness: ${happiness}`;
+      
+      // Start hunger decay every 10 seconds (sped up for demo)
+      hungerDecayInterval = setInterval(() => {
+        hunger = Math.min(100, hunger + 1);
+        hungerStat.textContent = `Hunger: ${hunger}`;
+        window.updatePetState();
+      }, 5000);
+      
+      setTimeout(() => alert("Your pet is ready! 🐕✨ Interact with buttons, keys, scroll & more!"), 1200);
+    });
+
+    feedBtn.addEventListener('click', () => {
+      hunger = Math.max(0, hunger - 10); 
+      hungerStat.textContent = `Hunger: ${hunger}`;
+      pet.textContent = "🐶🍖😋";
+      window.updatePetState();
+    });
+
+    playBtn.addEventListener('click', () => {
+      happiness = Math.min(100, happiness + 10);
+      happinessStat.textContent = `Happiness: ${happiness}`;
+      pet.textContent = "🐶🎾😄";
+      window.updatePetState();
+    });
+
+     punchBtn.addEventListener('click', () => {
+      happiness = Math.min(100, happiness - 10);
+      happinessStat.textContent = `Happiness: ${happiness}`;
+      pet.textContent = "🐶🎾😄";
+      window.updatePetState();
+    });
+
+    // Sidebar Toggle
+    sidebarBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+    });
+
+    // Keyboard Event
+    document.addEventListener('keydown', (e) => {
+      if (e.key === "Escape") {
+        sidebar.classList.remove('open');
+      }
+      if (e.key.toLowerCase() === "f") {
+        feedBtn.click();
+      }
+      if (e.key.toLowerCase() === "p") {
+        playBtn.click();
+      }
+      if (e.key.toLowerCase() === "h"){
+        punchBtn.click();
+      }
+    });
+
+    nameForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = petNameInput.value.trim();
+      if (name === "") {
+        alert("Please enter a valid name!");
+        petNameInput.focus();
+      } else if (name.length < 2) {
+        alert("Name too short! Try again.");
+      } else {
+        alert(`Pet named: ${name}! 🐕`);
+        petNameInput.value = name;
+      }
+    });
+
+    window.addEventListener('scroll', () => {
+      let scrollY = window.scrollY;
+      background.style.transform = `translateY(${scrollY * 0.5}px)`;
+      foreground.style.transform = `translateY(${scrollY * 0.8}px)`;
+    });
+
+    window.addEventListener('resize', () => {
+      const width = window.innerWidth;
+      if (width < 480) {
+        pet.style.fontSize = '2.5rem';
+      } else if (width < 768) {
+        pet.style.fontSize = '3rem';
+      } else {
+        pet.style.fontSize = '5rem';
+      }
+      resizeStatus.textContent = `Resize Status: ${width}px wide (Dynamic pet size applied)`;
+    });
+
+    pet.addEventListener('mouseover', () => {
+      pet.style.transform = "scale(1.2)";
+      pet.textContent = "🐶😆";
+    });
+    pet.addEventListener('mouseout', () => {
+      pet.style.transform = "scale(1)";
+      pet.textContent = "🐶";
+    });
+
+    petVideo.addEventListener('play', () => {
+      videoStatus.textContent = 'Video Status: Playing 🎥 (+Happiness!)';
+      happiness = Math.min(100, happiness + 5);
+      happinessStat.textContent = `Happiness: ${happiness}`;
+      window.updatePetState();
+    });
+    petVideo.addEventListener('pause', () => {
+      videoStatus.textContent = 'Video Status: Paused ⏸️';
+    });
+    petVideo.addEventListener('ended', () => {
+      videoStatus.textContent = 'Video Status: Finished! 🎉';
+      alert("Great video! Pet happiness boosted!");
+    });
+  </script>
+</body>
+</html>
